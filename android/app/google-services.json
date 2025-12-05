@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "390336231592",
+    "project_id": "testproject-77b2d",
+    "storage_bucket": "testproject-77b2d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:390336231592:android:017224e3b571dd847cea9d",
+        "android_client_info": {
+          "package_name": "com.example.borrowapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAcW3r-jp8q7FxpTu5coHDlZv5E8mWhLmQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:390336231592:android:54ffe63dea5e02237cea9d",
+        "android_client_info": {
+          "package_name": "com.example.chatgpt_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAcW3r-jp8q7FxpTu5coHDlZv5E8mWhLmQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:390336231592:android:b50a92e1f952829f7cea9d",
+        "android_client_info": {
+          "package_name": "com.test.demo_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAcW3r-jp8q7FxpTu5coHDlZv5E8mWhLmQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
