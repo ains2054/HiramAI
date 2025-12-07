@@ -12,9 +12,12 @@ class MyHome extends StatefulWidget {
   State<MyHome> createState() => _MyHomeState();
 }
 
-class _MyHomeState extends State<MyHome> {
+class _MyHomeState extends State<MyHome> with SingleTickerProviderStateMixin {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   late String uid;
+
+  late AnimationController _animationController;
+  late Animation<double> _scaleAnimation;
 
   @override
   void initState() {
@@ -22,7 +25,150 @@ class _MyHomeState extends State<MyHome> {
     final user = _auth.currentUser;
     if (user != null) {
       uid = user.uid;
+      _checkForReminders();
     }
+
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    );
+
+    _scaleAnimation = CurvedAnimation(
+      parent: _animationController,
+      curve: Curves.elasticOut,
+    );
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
+  }
+
+  /// Fetch unseen reminders and show modal popup
+  Future<void> _checkForReminders() async {
+    final snapshot =
+        await FirebaseFirestore.instance
+            .collection("users")
+            .doc(uid)
+            .collection("reminders")
+            .where("seen", isEqualTo: false)
+            .get();
+
+    if (snapshot.docs.isNotEmpty) {
+      for (var doc in snapshot.docs) {
+        final data = doc.data();
+        await _showReminderModal(data["message"]);
+
+        // Mark as seen
+        await FirebaseFirestore.instance
+            .collection("users")
+            .doc(uid)
+            .collection("reminders")
+            .doc(doc.id)
+            .update({"seen": true});
+      }
+    }
+  }
+
+  Future<void> _showReminderModal(String message) async {
+    if (!mounted) return;
+
+    // Remove underscores to prevent double underline appearance
+    String cleanMessage = message.replaceAll('_', '');
+
+    _animationController.forward(from: 0.0);
+
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: "Reminder",
+      transitionDuration: const Duration(milliseconds: 600),
+      pageBuilder: (context, anim1, anim2) {
+        return const SizedBox.shrink(); // not used
+      },
+      transitionBuilder: (context, anim1, anim2, child) {
+        return Transform.scale(
+          scale: _scaleAnimation.value,
+          child: Opacity(
+            opacity: anim1.value,
+            child: Center(
+              child: Container(
+                margin: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF2E7D32), Color(0xFF1B5E20)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black26.withOpacity(0.3),
+                      blurRadius: 10,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.notifications_active,
+                      size: 60,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      "Payment Reminder",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      cleanMessage,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 16,
+                        decoration: TextDecoration.none, // ensures no underline
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          backgroundColor: Colors.orangeAccent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text(
+                          "Acknowledge",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Stream<List<Map<String, dynamic>>> getTransactions() {
@@ -47,7 +193,7 @@ class _MyHomeState extends State<MyHome> {
 
   double calculateRepayment(double outstandingDebt) {
     if (outstandingDebt <= 0) return 0;
-    return outstandingDebt * 3;
+    return outstandingDebt * 0.10; // 10% interest
   }
 
   @override
@@ -125,7 +271,7 @@ class _MyHomeState extends State<MyHome> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            "Repayment Due! Amount: ₱${repayment.toStringAsFixed(2)} (3× in 1 month)",
+                            "Repayment Due! Amount: ₱${repayment.toStringAsFixed(2)} (10% interest for 1 month)",
                             style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.bold,
@@ -136,19 +282,15 @@ class _MyHomeState extends State<MyHome> {
                       ],
                     ),
                   ),
-
                 _borrowedCard(outstandingDebt, darkMintStart, darkMintEnd),
                 const SizedBox(height: 20),
-
                 _actions(context, darkMintStart, darkMintEnd, outstandingDebt),
                 const SizedBox(height: 30),
-
                 const Text(
                   "Recent Transactions",
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 10),
-
                 ListView.builder(
                   physics: const NeverScrollableScrollPhysics(),
                   shrinkWrap: true,

@@ -1,4 +1,5 @@
 import 'package:borrowapp/controller/auth_conroller.dart';
+import 'package:borrowapp/view/Admin_Panel/admin_panel.dart';
 import 'package:borrowapp/view/Auth/registration_page.dart';
 import 'package:borrowapp/view/home.dart';
 import 'package:flutter/material.dart';
@@ -119,26 +120,37 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: ElevatedButton(
                         onPressed: () async {
                           if (formKey.currentState!.validate()) {
-                            String result = await _authController.loginUser(
-                              email: email,
-                              password: password,
+                            final result = await _authController.loginUser(
+                              email: email.trim(),
+                              password: password.trim(),
                             );
-                            if (result == "success") {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => MyHome(),
-                                ),
-                              );
+
+                            if (result["status"] == "success") {
+                              final role = result["role"];
+
+                              if (role == "admin") {
+                                Navigator.pushReplacement(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => AdminDashboardPage(),
+                                  ),
+                                );
+                              } else {
+                                Navigator.pushReplacement(
+                                  context,
+                                  MaterialPageRoute(builder: (_) => MyHome()),
+                                );
+                              }
                             } else {
-                              ScaffoldMessenger.of(
-                                context,
-                              ).showSnackBar(SnackBar(content: Text(result)));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(result["message"])),
+                              );
                             }
                           } else {
                             print('failed');
                           }
                         },
+
                         style: ElevatedButton.styleFrom(
                           padding: EdgeInsets.symmetric(vertical: 15),
                           shape: RoundedRectangleBorder(

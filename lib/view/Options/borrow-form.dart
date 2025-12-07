@@ -95,7 +95,6 @@ class _BorrowFormPageState extends State<BorrowFormPage> {
           child: Column(
             children: [
               _infoCard(),
-
               ...formFields.map(
                 (field) => _buildTextField(
                   controller: controllers[field["key"]]!,
@@ -103,9 +102,7 @@ class _BorrowFormPageState extends State<BorrowFormPage> {
                   keyboardType: field["type"],
                 ),
               ),
-
               const SizedBox(height: 20),
-
               isExtracting
                   ? const CircularProgressIndicator()
                   : ElevatedButton.icon(
@@ -124,9 +121,7 @@ class _BorrowFormPageState extends State<BorrowFormPage> {
                       textStyle: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
-
               const SizedBox(height: 15),
-
               isSaving
                   ? const CircularProgressIndicator()
                   : ElevatedButton(
@@ -147,7 +142,6 @@ class _BorrowFormPageState extends State<BorrowFormPage> {
                       ),
                     ),
                   ),
-
               const SizedBox(height: 20),
             ],
           ),
@@ -217,18 +211,14 @@ class _BorrowFormPageState extends State<BorrowFormPage> {
         controller: controller,
         keyboardType: keyboardType,
         validator: (value) {
-          if (value == null || value.isEmpty) {
-            return "Please enter $label";
-          }
+          if (value == null || value.isEmpty) return "Please enter $label";
           if (label == "Email" &&
-              !RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
+              !RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value))
             return "Enter a valid email address";
-          }
           if ((label == "Contact Number" ||
                   label == "Guardian Contact Number") &&
-              !RegExp(r'^\+?\d{7,15}$').hasMatch(value)) {
+              !RegExp(r'^\+?\d{7,15}$').hasMatch(value))
             return "Enter a valid phone number";
-          }
           return null;
         },
         decoration: InputDecoration(
@@ -246,38 +236,32 @@ class _BorrowFormPageState extends State<BorrowFormPage> {
   }
 
   Future<void> showImageSourceOptions() async {
-    try {
-      showModalBottomSheet(
-        context: context,
-        builder:
-            (_) => SafeArea(
-              child: Wrap(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.camera),
-                    title: const Text("Camera"),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      pickAndExtractOCR(ImageSource.camera);
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.photo),
-                    title: const Text("Gallery"),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      pickAndExtractOCR(ImageSource.gallery);
-                    },
-                  ),
-                ],
-              ),
+    showModalBottomSheet(
+      context: context,
+      builder:
+          (_) => SafeArea(
+            child: Wrap(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.camera),
+                  title: const Text("Camera"),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    pickAndExtractOCR(ImageSource.camera);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.photo),
+                  title: const Text("Gallery"),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    pickAndExtractOCR(ImageSource.gallery);
+                  },
+                ),
+              ],
             ),
-      );
-    } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("Failed to open picker: $e")));
-    }
+          ),
+    );
   }
 
   Future<void> pickAndExtractOCR(ImageSource source) async {
@@ -290,14 +274,19 @@ class _BorrowFormPageState extends State<BorrowFormPage> {
       final file = File(pickedFile.path);
       final studentData = await ocrService.extractStudentData(file);
 
+      print("OCR returned: $studentData"); // Debug
+
       if (studentData.containsKey("error")) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(studentData["error"])));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("OCR Error: ${studentData["error"]}")),
+        );
       } else {
         controllers.forEach((key, controller) {
           controller.text = studentData[key] ?? "";
         });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("OCR extraction successful!")),
+        );
       }
     } catch (e) {
       ScaffoldMessenger.of(
@@ -320,25 +309,26 @@ class _BorrowFormPageState extends State<BorrowFormPage> {
 
     try {
       final data = <String, dynamic>{};
-      controllers.forEach((key, controller) {
-        data[key] = controller.text.trim();
-      });
+      controllers.forEach(
+        (key, controller) => data[key] = controller.text.trim(),
+      );
+      final uid = FirebaseAuth.instance.currentUser!.uid;
+      data["uid"] = uid;
+      data["amount"] = widget.amount.toDouble();
+      data["type"] = "Borrowed";
       data["timestamp"] = Timestamp.now();
 
+      // Save to main collection
       await FirebaseFirestore.instance
           .collection(widget.collectionName)
           .add(data);
 
-      final uid = FirebaseAuth.instance.currentUser!.uid;
+      // Save to user's transactions
       await FirebaseFirestore.instance
           .collection("users")
           .doc(uid)
           .collection("transactions")
-          .add({
-            "amount": widget.amount.toDouble(),
-            "type": "Borrowed",
-            "timestamp": Timestamp.now(),
-          });
+          .add(data);
 
       if (!mounted) return;
 
