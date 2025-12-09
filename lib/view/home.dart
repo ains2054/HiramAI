@@ -1,6 +1,8 @@
 import 'package:borrowapp/view/Auth/login_page.dart';
 import 'package:borrowapp/view/borrow_page.dart';
 import 'package:borrowapp/view/save_page.dart';
+import 'package:borrowapp/view/interest_money.dart';
+import 'package:borrowapp/view/user_profile.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -208,6 +210,7 @@ class _MyHomeState extends State<MyHome> with SingleTickerProviderStateMixin {
     return Scaffold(
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         foregroundColor: Colors.white,
         title: const Text(
           "HiramAI",
@@ -221,15 +224,26 @@ class _MyHomeState extends State<MyHome> with SingleTickerProviderStateMixin {
         backgroundColor: darkMintEnd,
         actions: [
           IconButton(
-            icon: const Icon(Icons.logout, color: Colors.white),
-            onPressed: () async {
-              await _auth.signOut();
-              Navigator.pushReplacement(
+            icon: const Icon(Icons.person, color: Colors.white, size: 35,),
+            onPressed: () {
+              Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => LoginScreen()),
+                MaterialPageRoute(builder: (context) => const UserProfileScreen()),
               );
             },
+            tooltip: 'Profile',
           ),
+          // IconButton(
+          //   icon: const Icon(Icons.logout, color: Colors.white),
+          //   onPressed: () async {
+          //     await _auth.signOut();
+          //     Navigator.pushReplacement(
+          //       context,
+          //       MaterialPageRoute(builder: (context) => const LoginScreen()),
+          //     );
+          //   },
+          //   tooltip: 'Logout',
+          // ),
         ],
       ),
       body: StreamBuilder<List<Map<String, dynamic>>>(
@@ -382,7 +396,10 @@ class _MyHomeState extends State<MyHome> with SingleTickerProviderStateMixin {
   }
 
   Widget _actions(BuildContext context, Color start, Color end, double debt) {
-    return Row(
+    return 
+    Column(
+      children:[ 
+        Row(
       children: [
         Expanded(
           child: GestureDetector(
@@ -415,7 +432,49 @@ class _MyHomeState extends State<MyHome> with SingleTickerProviderStateMixin {
             ),
           ),
         ),
+        // const SizedBox(width: 10),
+        
+        //  child: _actionCard(
+        //         "Intereset",
+        //         Icons.payment,
+        //         Colors.orange,
+        //         Colors.deepOrangeAccent,
+        //       ),
       ],
+      ),
+
+       const SizedBox(height: 10),
+        
+  Container(
+  width: 200,
+  child: GestureDetector(
+    onTap: debt > 0
+        ? () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => InterestMoneyPage(
+                  borrowedAmount: debt,
+                  borrowDate: DateTime.now(), // or store actual borrow timestamp
+                ),
+              ),
+            );
+          }
+        : null,
+    child: Opacity(
+      opacity: debt > 0 ? 1 : 0.5,
+      child: _actionCard(
+        "Interest",
+        Icons.payment,
+        Colors.orange,
+        Colors.deepOrangeAccent,
+      ),
+    ),
+  ),
+)
+
+        
+      ]
     );
   }
 

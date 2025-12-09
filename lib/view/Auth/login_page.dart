@@ -23,8 +23,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Padding(
+    return WillPopScope(
+      onWillPop: () async => false, // Prevent going back
+      child: Scaffold(
+        body: Padding(
         padding: const EdgeInsets.all(10.0),
         child: Center(
           child: SingleChildScrollView(
@@ -196,6 +198,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   SizedBox(height: 20),
                 ],
               ),
+            ),
             ),
           ),
         ),
